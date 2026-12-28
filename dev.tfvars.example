@@ -1,0 +1,2 @@
+environment  = "dev"
+network_cidr = "10.42.0.0/16"
