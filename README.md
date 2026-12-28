@@ -1,63 +1,50 @@
-# Azure landing zone · Network baseline
+# Azure Network Baseline
 
-A Terraform module for the network layer of an Azure application landing zone. It creates a resource group and a virtual network with three subnet tiers. Each tier gets its own network security group (NSG). The only explicit inbound exception allows application clients to reach the data subnet on TCP port 5432.
+The application subnet needs to reach PostgreSQL. The management subnet doesn’t. This Terraform project defines that boundary with a separate network security group for each subnet.
 
-**Project status** — Validated locally with Terraform 1.15.5 and AzureRM 4.81.0. All seven tests use a mock provider and plan only. No Azure deployment or live connectivity test has been performed.
+[Terraform configuration](https://github.com/karan0110k/azure-network-baseline/blob/feature/azure-network-baseline/main.tf) · [Plan tests](https://github.com/karan0110k/azure-network-baseline/blob/feature/azure-network-baseline/network.tftest.hcl) · [All project files](https://github.com/karan0110k/azure-network-baseline/tree/feature/azure-network-baseline)
 
-## Network layout
-
-The development example uses the following address plan.
+## Network design
 
 ```mermaid
 flowchart LR
-  subgraph RG["rg-atlas-dev"]
-    subgraph VNET["vnet-atlas-dev · 10.42.0.0/16"]
-      M["Management · 10.42.1.0/24"]
-      A["Application · 10.42.2.0/24"]
-      D["Data · 10.42.3.0/24"]
-      A -->|TCP 5432| D
-    end
+  subgraph V["Development VNet · 10.42.0.0/16"]
+    M["Management · 10.42.1.0/24"]
+    A["Application · 10.42.2.0/24"]
+    D["Data · 10.42.3.0/24"]
+    A -->|TCP 5432| D
   end
-  G["Optional Entra group"] -.->|Reader| RG
 ```
 
-| Destination | New inbound connections | Purpose |
-| --- | --- | --- |
-| Management | Deny all | Reserved for future administration services |
-| Application | Deny all | Private client workloads |
-| Data | Allow TCP 5432 from the application subnet, deny the rest | Example PostgreSQL access policy |
+Each NSG denies new inbound traffic at priority 4000, ahead of Azure’s default virtual network and load balancer rules. The data NSG adds one higher-priority exception at 100 for TCP 5432 from the application subnet. This also blocks new connections between hosts on the same subnet unless explicitly allowed.
 
-The data exception has priority 100. A catch-all deny at 4000 precedes the default Azure inbound rules, including the virtual network and load balancer rules. The restriction also affects same-subnet traffic. NSGs are stateful, so reply traffic for allowed connections does not need a reverse rule.
+Default outbound access is disabled. There is no outbound firewall policy. The configuration defines network infrastructure only, so the diagram shows the permitted path to a future database.
 
-All three subnets disable default outbound access. This setting does not replace an egress firewall. The module defines no explicit outbound deny, NAT gateway, public IP, VM or database. Adding a load balancer or workloads that require internet access would require a separate network design and tests.
+## Test locally
 
-## Run the checks
-
-From the project directory, use Terraform 1.15 or later in the 1.x series. Initialization downloads the pinned provider and verifies its checksums. The tests require no Azure login, subscription, remote backend or secrets.
+I used Terraform’s mock AzureRM provider to check the plan without paying for a running Azure environment. All seven tests passed locally with Terraform 1.15.5 and AzureRM 4.81.0. The tests verify planned settings. Live Azure connectivity remains untested.
 
 ```sh
+git clone --branch feature/azure-network-baseline https://github.com/karan0110k/azure-network-baseline.git
+cd azure-network-baseline
 terraform fmt -check -recursive
 terraform init -backend=false -input=false -lockfile=readonly
 terraform validate
 terraform test
 ```
 
-Expected result: **7 passed, 0 failed**. The test suite checks development subnet allocation and ingress rules, production naming and addressing, and optional Reader scope. Four negative cases reject public address space, host bits, unsupported environments and malformed group IDs. Mock plans validate the intended resource configuration. Azure policy, actual permissions, routing and packet flow remain unverified.
+The tests check development address allocation and traffic rules, production naming and addressing, and resource-group Reader access. Four negative cases reject a non-private range, a misaligned network, an invalid environment and a malformed group ID.
 
 ## Configuration
 
-| Input | Default or example | Details |
-| --- | --- | --- |
-| `environment` | Required | `dev`, `stage` or `prod` |
-| `network_cidr` | Required | Aligned private IPv4 /16 |
-| `project` | `atlas` | Lowercase resource prefix |
-| `location` | `centralindia` | Azure region |
-| `reader_group_id` | `null` | Optional Entra group object ID for Reader on this resource group only |
+| Input | What to supply |
+| --- | --- |
+| environment | dev, stage or prod |
+| network_cidr | Private IPv4 /16 on a network boundary |
+| project | Resource prefix, defaults to atlas |
+| location | Azure region, defaults to centralindia |
+| reader_group_id | Optional Entra group object ID. Omit it to create no role assignments. |
 
-See [development](dev.tfvars.example) and [production](prod.tfvars.example) for separate, non-overlapping examples. The example files are never loaded automatically. In a real environment, use separate state per environment and check address ranges against connected networks. Changing the environment name alone does not isolate state.
+The [development](https://github.com/karan0110k/azure-network-baseline/blob/feature/azure-network-baseline/dev.tfvars.example) and [production](https://github.com/karan0110k/azure-network-baseline/blob/feature/azure-network-baseline/prod.tfvars.example) examples use different address ranges. Keep state separate for each environment. Fixed subnet indices preserve the existing addresses when another tier is added.
 
-Fixed subnet indices keep addresses stable when a tier is added. Outputs expose `resource_group_name`, `subnet_cidrs` and `subnet_ids` for downstream modules. The ID output depends on NSG associations. Automatic Azure resource provider registration is disabled.
-
-## Scope
-
-This is an application network foundation. A full enterprise landing zone also needs subscription governance, identity controls, policy, logging and shared connectivity. The examples use synthetic values and contain no employer configuration.
+The module exports the resource group name, subnet address ranges and subnet IDs. The subnet ID output depends on the NSG associations.
