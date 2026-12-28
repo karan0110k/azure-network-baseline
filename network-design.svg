@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 426" width="960" height="426" role="img" aria-labelledby="title desc">
+  <title id="title">Development virtual network, 10.42.0.0/16</title>
+  <desc id="desc">The management, application and data subnets each have an NSG. Only the application subnet may initiate connections to the data subnet on TCP port 5432.</desc>
+  <rect width="960" height="426" rx="18" fill="#0c192a"/>
+  <g font-family="Arial, sans-serif" fill="#f1f6ff">
+    <text x="36" y="42" fill="#89b9ee" font-size="16" letter-spacing="2">AZURE  /  DEVELOPMENT</text>
+    <text x="36" y="83" font-size="30" font-weight="bold">vnet-atlas-dev</text>
+    <text x="924" y="81" text-anchor="end" font-family="monospace" font-size="24">10.42.0.0/16</text>
+    <rect x="26" y="112" width="908" height="218" rx="14" fill="#102237" stroke="#486681" stroke-dasharray="6 5"/>
+    <g transform="translate(46 150)">
+      <rect width="222" height="142" rx="12" fill="#192e47" stroke="#557696"/>
+      <path d="M16 0H206" stroke="#b9b6f5" stroke-width="4"/>
+      <text x="111" y="41" font-size="23" font-weight="bold" text-anchor="middle">Management</text>
+      <text x="111" y="74" font-size="19" font-family="monospace" fill="#c4d9ec" text-anchor="middle">10.42.1.0/24</text>
+      <path d="M15 91H207" stroke="#405977"/>
+      <text x="111" y="122" fill="#c4d9ec" text-anchor="middle" font-size="17">NSG · Deny inbound</text>
+    </g>
+    <g transform="translate(303 150)">
+      <rect width="222" height="142" rx="12" fill="#192e47" stroke="#557696"/>
+      <path d="M16 0H206" stroke="#6db8ff" stroke-width="4"/>
+      <text x="111" y="41" font-size="23" font-weight="bold" text-anchor="middle">Application</text>
+      <text x="111" y="74" font-size="19" font-family="monospace" fill="#c4d9ec" text-anchor="middle">10.42.2.0/24</text>
+      <path d="M15 91H207" stroke="#405977"/>
+      <text x="111" y="122" fill="#c4d9ec" text-anchor="middle" font-size="17">NSG · Deny inbound</text>
+    </g>
+    <g transform="translate(692 150)">
+      <rect width="222" height="142" rx="12" fill="#192e47" stroke="#557696"/>
+      <path d="M16 0H206" stroke="#65e5bb" stroke-width="4"/>
+      <text x="111" y="41" font-size="23" font-weight="bold" text-anchor="middle">Data</text>
+      <text x="111" y="74" font-size="19" font-family="monospace" fill="#c4d9ec" text-anchor="middle">10.42.3.0/24</text>
+      <path d="M15 91H207" stroke="#405977"/>
+      <text x="111" y="122" fill="#65e5bb" text-anchor="middle" font-size="17">NSG · App traffic only</text>
+    </g>
+    <g fill="#65e5bb">
+      <path d="M525 219H676V212L691 221L676 230V223H525Z"/>
+      <text x="607" y="201" font-size="18" font-weight="bold" text-anchor="middle">TCP 5432</text>
+      <text x="607" y="252" font-size="16" text-anchor="middle">PostgreSQL</text>
+    </g>
+    <circle cx="47" cy="365" r="5" fill="#65e5bb"/>
+    <text x="65" y="372" font-size="19">Priority 100 · Allow application to data on TCP 5432</text>
+    <circle cx="47" cy="398" r="5" fill="#f3b47c"/>
+    <text x="65" y="405" font-size="19">Priority 4000 · Deny all other inbound connections on every subnet</text>
+  </g>
+</svg>
