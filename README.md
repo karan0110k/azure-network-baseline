@@ -6,15 +6,15 @@ The application subnet needs to reach PostgreSQL. The management subnet doesn’
 
 ## Network design
 
-```mermaid
-flowchart LR
-  subgraph V["Development VNet · 10.42.0.0/16"]
-    M["Management · 10.42.1.0/24"]
-    A["Application · 10.42.2.0/24"]
-    D["Data · 10.42.3.0/24"]
-    A -->|TCP 5432| D
-  end
-```
+![Development VNet with three subnets. Only application to data traffic on TCP 5432 is allowed inbound.](network-design.svg)
+
+[Open full-size diagram](network-design.svg)
+
+| Subnet | Development CIDR | Allowed inbound traffic |
+| --- | --- | --- |
+| Management | `10.42.1.0/24` | None |
+| Application | `10.42.2.0/24` | None |
+| Data | `10.42.3.0/24` | TCP 5432 from the application subnet only |
 
 Each NSG denies new inbound traffic at priority 4000, ahead of Azure’s default virtual network and load balancer rules. The data NSG adds one higher-priority exception at 100 for TCP 5432 from the application subnet. This also blocks new connections between hosts on the same subnet unless explicitly allowed.
 
